@@ -5,9 +5,15 @@
 @media(max-width:960px){main{grid-template-columns:1fr}.stats{display:grid;grid-template-columns:1fr 1fr}.peaks{border:0;padding:0}.settings{grid-column:1/-1}.sub{display:none}.charts{grid-template-columns:1fr}}
 @media(max-width:580px){header{gap:5px;height:68px}strong{font-size:19px}.logo{width:28px}button{padding:10px}.toolbar{gap:6px;padding:10px}.stats{display:flex;padding:18px}.badge{top:8px;left:8px}#rate{right:8px}.chart{padding:16px 10px 6px}.row{gap:6px}.hint{padding:4px 12px 12px}.hide{display:none}main,.charts{gap:12px}.settings{gap:10px}#camera{font-size:13px}}
 footer.row{flex-wrap:wrap}footer button.clear{color:#8ce6dd;padding:6px 0;text-decoration:underline;text-underline-offset:3px}footer button.clear:hover{background:none;color:white}
+
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#080d13;pointer-events:none}
+.view.live #screen{opacity:0}
+.view.live.frozen #screen{opacity:1}
+#retry{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#123c42;border-color:#59e5d5;width:max-content;max-width:90%}
+#retry[hidden]{display:none}
 </style>
 <header><svg class=logo viewBox="0 0 36 36"><path stroke-width="3" d="M2 18h5l4-10 5 22 5-26 5 20 3-6h5"/></svg><strong>video2vibes</strong><span class="sub muted">Video vibration analyzer</span><button class="clear push" id=help aria-label="Guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.01"/></svg><span class=hide>Guide</span></button><button id=save><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export CSV</button></header>
-<main><section class=feed><div class=view><canvas id=screen></canvas><canvas id=overlay></canvas><span class=badge id=mode>Demo</span><span class=badge id=rate></span><div id=notice></div></div>
+<main><section class=feed><div class=view><video id="vid" autoplay muted playsinline webkit-playsinline disablepictureinpicture></video><canvas id=screen></canvas><canvas id=overlay></canvas><span class=badge id=mode>Demo</span><span class=badge id=rate></span><div id=notice></div><button id="retry" hidden>Tap to resume camera</button></div>
 <div class="row toolbar"><button class=primary id=camera><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4z"/></svg><span id=camtext>Start camera</span></button><button id=pause></button><button class="square push" id=reset title="Restart measurement" aria-label="Restart measurement"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button><button class=square id=full title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
 <div class="row hint"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/><circle cx="12" cy="12" r="3"/></svg>Drag a box around a high-contrast feature to track its motion.</div></section>
 <section class=stats><div><h2>Dominant frequency</h2><div><span class=num id=freq>—</span><span class=unit>Hz</span></div><small id=quality></small></div>
@@ -23,13 +29,13 @@ footer.row{flex-wrap:wrap}footer button.clear{color:#8ce6dd;padding:6px 0;text-d
 <p>The measurements use template matching and Fourier analysis. No AI model runs during measurements. The application processes video and displacement data on your device and does not upload them.</p>
 </dialog>
 <dialog id=guide><div class=row><h2>Measuring vibrations</h2><button class=push onclick="this.closest('dialog').close()">Close</button></div>
-<p>Choose <b>Start camera</b> and allow access. If access is blocked, open the site directly in a browser and check camera permissions. Stop camera returns to the demo.</p>
+<p>Choose <b>Start camera</b> and allow access. If the image freezes, tap <b>Tap to resume camera</b> when it appears. If access is blocked, open the site directly in a browser and check camera permissions. Stop camera returns to the demo.</p>
 <p>Fix the camera in place and use bright, steady lighting. Drag over a distinctive mark or corner on the moving part. Keep the box clear of the background. A small contrasting sticker works well. Reselect if the target slips.</p>
 <p><b>Auto</b> selects the axis with larger detrended motion. X points right and Y down. Displacement is measured in analysis pixels, with the longest frame dimension capped at 960 px. Pause freezes the data. Resume starts a new window.</p>
 <p>The spectrum uses a linear detrend and Hann window with frame timestamps. The nominal resolution is 1 divided by the captured duration. Allow at least two cycles. Peak amplitudes are fitted sequentially to reduce false detections from uneven timing. Peaks below 8% of the strongest amplitude or near the noise floor are omitted.</p>
 <p>Stay well below half the measured frame rate. Faster motion can appear as a false lower frequency. Dropped frames, camera shake, blur and lighting flicker can distort readings.</p>
 <p>The demo simulates vertical motion at 2.4, 5.1 and 8.2 Hz sampled at 30 fps. Export saves the current displacement samples and spectrum.</p></dialog>
-<video hidden muted playsinline id=vid></video>
+
 <script>
 const $=id=>document.getElementById(id), screenC=$('screen'),ctx=screenC.getContext('2d',{willReadFrequently:true}),over=$('overlay'),pen=over.getContext('2d');
 let W,H,stream,paused=false,drag=null,box,ref,data=[],choice='Auto',result,issue='',clock=0,epoch=0,queued=0;
@@ -158,7 +164,90 @@ plot('trace',r?r.times.map((t,i)=>[t,r.z[i]]):[],duration,r?limit(r.z.map(Math.a
 plot('spectrum',r?.spec||[],r?.fps/2||15,r?.spec.length?limit(r.spec.map(p=>p[1])):1,'Frequency (Hz)',false,p)
 }
 let lastDraw=0,lastSample=-1;
+const preview=$('vid'),view=preview.parentElement;
+let watchdog,videoCallback,raf,ready=false;
+function freezePreview(){view.classList.toggle('frozen',!!(paused||drag))}
+function stopPreview(){
+ clearInterval(watchdog);cancelAnimationFrame(raf);
+ if(videoCallback!=null)preview.cancelVideoFrameCallback?.(videoCallback);
+ preview.onpause=null;preview.onplaying=null;preview.onerror=null;
+ view.classList.remove('live','frozen');$('retry').hidden=true;
+ ready=false;preview.pause();
+}
+function cameraError(e){
+ const message={
+  NotAllowedError:'Allow Camera in Safari’s Website Settings for this site, then reload. Open the HTTPS link directly in Safari.',
+  NotFoundError:'No camera detected. Check that a camera is available.',
+  NotReadableError:'Close other apps using the camera, then try again.',
+  NotSupportedError:'Open the HTTPS site directly in Safari or Chrome.'
+ };
+ $('error').textContent=message[e.name]||'Camera error ('+e.name+'). Close other camera apps and retry.';
+ if(!$('failed').open)$('failed').showModal();
+}
+function startPreview(source){
+ const token=++epoch,v=preview,track=source.getVideoTracks()[0];
+ stream=source;paused=false;drag=null;box=null;ref=null;issue='';data=[];lastSample=-1;
+ view.classList.add('live');freezePreview();controls();paint();analyze();
+ v.muted=true;v.defaultMuted=true;v.playsInline=true;v.autoplay=true;
+ let lastProgress=performance.now(),lastCallback=0,mediaStamp,prevCount, fallback=false;
+ function retry(){if(token===epoch&&!document.hidden)$('retry').hidden=false}
+ function play(){
+  if(token!==epoch)return;
+  $('retry').hidden=true;lastProgress=performance.now();
+  v.play().catch(retry);
+ }
+ $('retry').onclick=()=>{
+  if(token!==epoch)return;
+  data=[];lastSample=-1;mediaStamp=undefined;prevCount=undefined;
+  if(!v.paused){v.srcObject=null;v.srcObject=source}
+  play()
+ };
+ track.onended=()=>{if(token===epoch){runDemo();$('notice').textContent='Camera disconnected. Showing demo.'}};
+ v.onpause=retry;v.onerror=retry;
+ v.onplaying=()=>{if(token===epoch){lastProgress=performance.now();$('retry').hidden=true}};
+ v.srcObject=source;play();
+ function sample(t,now){
+  if(v.readyState<2||!v.videoWidth||!v.videoHeight||!Number.isFinite(t)||t===mediaStamp)return;
+  if(mediaStamp!==undefined&&t<mediaStamp){data=[];lastSample=-1}
+  mediaStamp=t;lastProgress=now;$('retry').hidden=true;
+  if(paused||drag)return;
+  const scale=Math.min(1,960/Math.max(v.videoWidth,v.videoHeight));
+  const w=Math.round(v.videoWidth*scale),h=Math.round(v.videoHeight*scale);
+  if(!ready||w!==W||h!==H){
+   ready=true;dimensions(w,h);box=null;ref=null;data=[];lastSample=-1;issue='';analyze()
+  }
+  try{frame(t)}catch(e){issue='Frame error ('+e.name+'). Restart camera.';paint();retry()}
+ }
+ function onVideo(now,meta){
+  if(token!==epoch)return;
+  videoCallback=v.requestVideoFrameCallback(onVideo);
+  const t=meta.mediaTime;
+  if(!Number.isFinite(t)||t===mediaStamp)return;
+  lastCallback=performance.now();
+  if(fallback){fallback=false;data=[];lastSample=-1;mediaStamp=undefined}
+  sample(t,lastCallback)
+ }
+ if(typeof v.requestVideoFrameCallback==='function')videoCallback=v.requestVideoFrameCallback(onVideo);
+ // Some mobile browsers display video but stop delivering video frame callbacks.
+ function check(){
+  if(token!==epoch)return;
+  raf=requestAnimationFrame(check);
+  const now=performance.now();
+  if(v.paused||v.readyState<2||now-lastCallback<500)return;
+  const count=v.getVideoPlaybackQuality?.().totalVideoFrames;
+  if(count>0&&count===prevCount&&now-lastProgress<500)return;
+  prevCount=count;
+  if(!fallback){fallback=true;data=[];lastSample=-1;mediaStamp=undefined}
+  sample(v.currentTime,now)
+ }
+ raf=requestAnimationFrame(check);
+ watchdog=setInterval(()=>{if(performance.now()-lastProgress>2500||v.paused||track.muted)retry()},500);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&stream&&preview.paused)preview.play().catch(()=>{$('retry').hidden=false})
+});
 function controls(){
+freezePreview();
 $('mode').textContent=(stream?'Live camera':'Demo')+(paused?' · Paused':'');
 $('camtext').textContent=stream?'Stop camera':'Start camera';
 $('pause').innerHTML='<svg viewBox="0 0 24 24"><path fill="currentColor" d="'+(paused?'M6 4v16l14-8z':'M6 5h3v14H6zM15 5h3v14h-3z')+'"/></svg>'+(paused?'Resume':'Pause')
@@ -170,6 +259,7 @@ if(stream)ctx.drawImage($('vid'),0,0,W,H);else demo(t);
 track(t);paint();if(performance.now()-lastDraw>225){analyze();lastDraw=performance.now()}
 }
 function runDemo(){
+stopPreview();
 epoch++;stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;dimensions(960,540);paused=false;drag=null;clock=0;lastSample=-1;demo(0);target(480,340,100,94);
 for(let i=0;i<=240;i++){demo(i/30);track(i/30)}
 clock=240;lastSample=8;controls();paint();analyze()
@@ -179,13 +269,13 @@ $('camera').onclick=async()=>{
 if(stream){runDemo();return}
 let v=$('vid');$('camera').disabled=true;$('camtext').textContent='Connecting…';
 try{
-let source=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},frameRate:{ideal:60}},audio:false});
-stream=source;let token=++epoch;v.srcObject=source;await v.play();let scale=Math.min(1,960/Math.max(v.videoWidth,v.videoHeight));dimensions(Math.round(v.videoWidth*scale),Math.round(v.videoHeight*scale));
-box=null;drag=null;ref=null;issue='';data=[];paused=false;lastSample=-1;controls();analyze();frame(v.currentTime);
-source.getVideoTracks()[0].onended=()=>{if(epoch===token){runDemo();$('notice').textContent='Camera disconnected. Showing demo.'}};
-function loop(now,meta){if(epoch!==token)return;frame(meta?.mediaTime??v.currentTime);next()}
-function next(){if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(loop);else requestAnimationFrame(loop)}next()
-}catch(e){if(stream)runDemo();$('error').textContent=e.name==='NotFoundError'?'No camera found. Connect a camera and try again.':'Camera access failed ('+e.name+'). Allow camera access for this site and close other apps using the camera. If your browser blocks access here, download the standalone tool and open it in Chrome or Edge.';$('failed').showModal()}
+if(!navigator.mediaDevices?.getUserMedia)throw new DOMException('Camera API unavailable','NotSupportedError');
+const mobile=matchMedia('(pointer: coarse)').matches;
+const source=await navigator.mediaDevices.getUserMedia({video:mobile?
+ {facingMode:{ideal:'environment'}}:
+ {facingMode:{ideal:'environment'},width:{ideal:1280},frameRate:{ideal:60}},audio:false});
+startPreview(source)
+}catch(e){if(stream)runDemo();cameraError(e)}
 finally{$('camera').disabled=false;controls()}
 }
 $('pause').onclick=()=>{paused=!paused;if(!paused)data=[];controls();analyze()}
@@ -195,10 +285,10 @@ $('win').onchange=analyze;
 for(let b of $('axis').children){b.classList.toggle('active',b.textContent===choice);b.onclick=()=>{choice=b.textContent;for(let o of $('axis').children)o.classList.toggle('active',o===b);analyze()}}
 function point(e){let r=over.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return [Math.min(W,Math.max(0,(e.clientX-r.left-r.width/2)/s+W/2)),Math.min(H,Math.max(0,(e.clientY-r.top-r.height/2)/s+H/2))]}
 function selection(){let [a,b,x,y]=drag;return {x:Math.min(x,a),y:Math.min(y,b),w:Math.abs(x-a),h:Math.abs(y-b)}}
-over.onpointerdown=e=>{over.setPointerCapture(e.pointerId);drag=[...point(e),...point(e)];paint()};
+over.onpointerdown=e=>{if(stream&&!ready)return;over.setPointerCapture(e.pointerId);drag=[...point(e),...point(e)];freezePreview();paint()};
 over.onpointermove=e=>{if(drag){drag.splice(2,2,...point(e));paint()}};
-over.onpointercancel=()=>{drag=null;paint()};
-over.onpointerup=e=>{if(!drag)return;drag.splice(2,2,...point(e));let {x,y,w,h}=selection();drag=null;target(x+w/2,y+h/2,w||60,h||60)}
+over.onpointercancel=()=>{drag=null;freezePreview();paint()};
+over.onpointerup=e=>{if(!drag)return;drag.splice(2,2,...point(e));let {x,y,w,h}=selection();drag=null;freezePreview();target(x+w/2,y+h/2,w||60,h||60)}
 $('help').onclick=()=>$('guide').showModal();
 $('save').onclick=()=>{
 let r=result;if(!r)return;let csv='time_s,x_px,y_px,detrended_'+r.dir+'_px,frequency_Hz,amplitude_px\n';
@@ -207,5 +297,5 @@ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{typ
 }
 window.addEventListener('resize',analyze);background();runDemo()
 </script>
-<dialog id=failed><h2>Camera unavailable</h2><p id=error></p><p><a href="" download="video2vibes.html">Download standalone tool</a></p><p><button onclick="this.closest('dialog').close()">Close</button></p></dialog>
+<dialog id=failed><h2>Camera unavailable</h2><p id=error></p><p><button onclick="this.closest('dialog').close()">Close</button></p></dialog>
 </html>
