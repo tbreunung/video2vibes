@@ -22,12 +22,13 @@ footer.row{flex-wrap:wrap}footer button.clear{color:#8ce6dd;padding:6px 0;text-d
 #sizing output{min-width:55px;text-align:right;font-variant-numeric:tabular-nums}
 #sizing label{display:inline;color:inherit}
 @media(max-width:600px){.view.live{max-height:60svh}.feed{min-width:0}.toolbar{padding-bottom:4px}#sizing{padding:0 12px 4px}.hint{line-height:1.4}}
+@media(max-width:430px){.toolbar #pause{padding:10px 8px}.toolbar #full{padding:10px 7px}.toolbar #reset{margin-left:auto}}
 </style>
 <header><svg class=logo viewBox="0 0 36 36"><path stroke-width="3" d="M2 18h5l4-10 5 22 5-26 5 20 3-6h5"/></svg><strong>video2vibes</strong><span class="sub muted">Video vibration analyzer</span><button class="clear push" id=help aria-label="Guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.01"/></svg><span class=hide>Guide</span></button><button id=save><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export CSV</button></header>
 <main><section class=feed><div class=view><video id="vid" autoplay muted playsinline webkit-playsinline disablepictureinpicture></video><canvas id=screen></canvas><canvas id=overlay aria-label="Tap a feature to track it"></canvas><canvas hidden id="loupe" width="300" height="300" aria-hidden="true"></canvas><span class=badge id=mode>Demo</span><span class=badge id=rate></span><div id=notice></div><button id="retry" hidden>Tap to resume camera</button></div>
 <div class="row toolbar"><button class=primary id=camera><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4z"/></svg><span id=camtext>Start camera</span></button><button id=pause></button><button class="square push" id=reset title="Restart measurement" aria-label="Restart measurement"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button><button class=square id=full title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
 <div id="sizing"><label for="size">Target size</label><input type="range" id="size" min="20" max="200" step="2" value="100"><output id="pixels" for="size">100 px</output></div>
-<div class="row hint"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/><circle cx="12" cy="12" r="3"/></svg>Tap a mark to track it. Hold and slide to aim with the magnifier.</div></section>
+<div class="row hint"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/><circle cx="12" cy="12" r="3"/></svg>For a moving mass, choose Freeze &amp; select, tap a mark, then choose Start tracking.</div></section>
 <section class=stats><div><h2>Dominant frequency</h2><div><span class=num id=freq>—</span><span class=unit>Hz</span></div><small id=quality></small></div>
 <div class=peaks><div class=row><h2>Detected peaks</h2><small class=push>Amplitude</small></div><div id=peaks></div></div>
 <div class=settings><div style="font-size:14px;color:#aab8ca">Motion axis<div style="height:9px"></div><div class=group id=axis><button>Auto</button><button>X</button><button>Y</button></div></div><label>Time window<select id=win><option>2 s</option><option>4 s</option><option selected>8 s</option><option>16 s</option><option>32 s</option></select></label></div></section>
@@ -42,7 +43,7 @@ footer.row{flex-wrap:wrap}footer button.clear{color:#8ce6dd;padding:6px 0;text-d
 </dialog>
 <dialog id=guide><div class=row><h2>Measuring vibrations</h2><button class=push onclick="this.closest('dialog').close()">Close</button></div>
 <p>Choose <b>Start camera</b> and allow access. If the image freezes, tap <b>Tap to resume camera</b> when it appears. If access is blocked, open the site directly in a browser and check camera permissions. Stop camera returns to the demo.</p>
-<p>Fix the camera in place and use bright, steady lighting. On a phone, tap a distinctive mark or corner. Hold and slide for a magnified view, then lift to track. Adjust Target size before or after tapping. Use Pause to select on a still image and Resume to measure. With a mouse, click or drag a rectangle. Keep the box clear of the background. A small contrasting sticker works well. Reselect if the target slips.</p>
+<p>Fix the camera in place and use bright, steady lighting. On a phone, tap a distinctive mark or corner. Hold and slide for a magnified view, then lift to track. Adjust Target size before or after tapping. For moving objects, use Freeze &amp; select. Tap a distinct mark on the frozen image, adjust Target size, then tap Start tracking. The tracker searches the live frame for the mark. Pause also lets you reselect. Keep the entire motion in view and avoid identical marks. With a mouse, click or drag a rectangle. Keep the box clear of the background. A small contrasting sticker works well. Reselect if the target slips.</p>
 <p><b>Auto</b> selects the axis with larger detrended motion. X points right and Y down. Displacement is measured in analysis pixels, with the longest frame dimension capped at 960 px. Pause freezes the data. Resume starts a new window.</p>
 <p>The spectrum uses a linear detrend and Hann window with frame timestamps. The nominal resolution is 1 divided by the captured duration. Allow at least two cycles. Peak amplitudes are fitted sequentially to reduce false detections from uneven timing. Peaks below 8% of the strongest amplitude or near the noise floor are omitted.</p>
 <p>Stay well below half the measured frame rate. Faster motion can appear as a false lower frequency. Dropped frames, camera shake, blur and lighting flicker can distort readings.</p>
@@ -88,13 +89,37 @@ c.fillStyle=metal(c,-105,210,['#8e340a','#e77419','#ffad47','#fa8a21','#ce530c',
 c.fillStyle='#ffca7b';c.fillRect(-99,-69,198,3);c.fillStyle='#55200088';for(let h of [-56,51])c.fillRect(-104,h,208,3);
 for(let r of [35,29,17,7]){c.fillStyle=r===35||r===17?'#f4f4e9':'#171e26';c.beginPath();c.arc(0,0,r,0,7);c.fill()}c.restore()
 }
+let findAgain=false,choosing=false,misses=0;
+function selectionLabel(){
+ const b=$('pause');
+ const key=[!!stream,paused,choosing,ready,!!box,!!ref,!!issue].join();
+ if(b.dataset.state===key)return;
+ b.dataset.state=key;
+ if(stream&&!paused&&(!box||issue)){
+  b.textContent='Freeze & select'; b.disabled=!ready;
+ }else if(stream&&paused&&choosing){
+  b.textContent=ref?'Start tracking':'Cancel';b.disabled=false
+ }else{
+  b.disabled=false;b.textContent=paused?'Resume':'Pause'
+ }
+}
+function resumeTracking(){
+ if(stream&&ref){findAgain=true;misses=0}
+ data=[];paused=false;choosing=false;controls();paint();analyze()
+}
 function target(x,y,w,h){
+findAgain=false;misses=0;
+
 w=Math.min(W,Math.max(16,Math.round(w)));h=Math.min(H,Math.max(16,Math.round(h)));
-syncSize(w,h);box={x:Math.max(0,Math.min(W-w,Math.round(x-w/2))),y:Math.max(0,Math.min(H-h,Math.round(y-h/2))),w,h};ref=null;data=[];issue='';track(null);paint();analyze()
+syncSize(w,h);box={x:Math.max(0,Math.min(W-w,Math.round(x-w/2))),y:Math.max(0,Math.min(H-h,Math.round(y-h/2))),w,h};ref=null;data=[];issue='';track(null);
+if(stream){findAgain=!!ref;if(paused)choosing=true;selectionLabel()}
+paint();analyze()
 }
 function track(t){
 if(!box)return;
-let {x,y,w,h}=box,step=Math.max(1,Math.ceil(Math.max(w,h)/30)),R=Math.min(48,Math.max(18,Math.round(Math.max(w,h)*.38))),L=Math.max(0,Math.floor(x)-R),T=Math.max(0,Math.floor(y)-R),width=Math.min(W-L,w+2*R+1),height=Math.min(H-T,h+2*R+1),p=ctx.getImageData(L,T,width,height).data;
+if(t!==null&&!ref&&issue)return;
+const wide=!!stream&&!!ref&&t!==null&&findAgain;
+let {x,y,w,h}=box,step=Math.max(1,Math.ceil(Math.max(w,h)/30)),R=wide?Math.max(W,H):Math.min(48,Math.max(18,Math.round(Math.max(w,h)*.38))),L=Math.max(0,Math.floor(x)-R),T=Math.max(0,Math.floor(y)-R),width=Math.min(W-L,w+2*R+1),height=Math.min(H-T,h+2*R+1),p=ctx.getImageData(L,T,width,height).data;
 let a=new Uint8Array(width*height);for(let i=0;i<a.length;i++)a[i]=(p[i*4]+2*p[i*4+1]+p[i*4+2])>>2;
 let ix=Math.round(x)-L,iy=Math.round(y)-T;
 if(!ref){
@@ -109,8 +134,59 @@ let s=0,b=0,d=0,k=0;for(let j=0;j<h;j+=step){let m=(v+j)*width+u;for(let i=0;i<w
 return d/Math.sqrt(Math.max(1,b-s*s/n))}
 let best=score(ix,iy),u=ix,v=iy;
 function scan(cx,cy,r,inc){for(let j=-r;j<=r;j+=inc)for(let i=-r;i<=r;i+=inc){let f=score(cx+i,cy+j);if(f>best+1e-9){best=f;u=cx+i;v=cy+j}}}
-if(best<.995)scan(ix,iy,R-R%3,3);scan(u,v,2,1);
-if(best<.62){issue='Tracking lost. Select the feature again.';data=[];return}
+// Use a coarse normalized correlation grid, then refine only the best candidates.
+// Keep tracking relative to the original template even after a long pause.
+function locate(x0,y0,x1,y1){
+ const pitch=Math.max(2,Math.min(10,Math.floor(Math.min(w,h)/10)));
+ const stride=Math.ceil(Math.max(w,h)/step);
+ const skip=Math.max(1,Math.floor(Math.sqrt(n)/9));
+ let offsets=[],weights=[],avg=0;
+ for(let k=0;k<n;k++){
+  if((k%stride)%skip||Math.floor(k/stride)%skip)continue;
+  offsets.push(Math.floor(k/stride)*step*width+(k%stride)*step);
+  weights.push(q[k]);avg+=q[k]
+ }
+ const count=weights.length;avg/=count;
+ let energy=0;
+ for(let k=0;k<count;k++){weights[k]-=avg;energy+=weights[k]*weights[k]}
+ if(energy<.001){
+  offsets=[];weights=[];
+  for(let k=0;k<n;k++){offsets.push(Math.floor(k/stride)*step*width+(k%stride)*step);weights.push(q[k])}
+ }
+ const winners=[];
+ for(let yy=y0;yy<=y1;yy+=pitch)for(let xx=x0;xx<=x1;xx+=pitch){
+  let sum=0,sq=0,dot=0,base=yy*width+xx;
+  for(let k=0;k<offsets.length;k++){
+   const val=a[base+offsets[k]];sum+=val;sq+=val*val;dot+=val*weights[k]
+  }
+  const val=dot/Math.sqrt(Math.max(1,sq-sum*sum/offsets.length));
+  if(winners.length===10&&val<=winners[9].val)continue;
+  winners.push({xx,yy,val});winners.sort((a,b)=>b.val-a.val);
+  if(winners.length>10)winners.pop()
+ }
+ for(const c of winners){
+  const gap=Math.max(1,Math.floor(pitch/3));
+  scan(c.xx,c.yy,2*gap,gap)
+ }
+ scan(u,v,3,1)
+}
+if(wide){
+ locate(0,0,width-w,height-h)
+}else{
+ if(best<.995)scan(ix,iy,R-R%3,3);
+ scan(u,v,2,1);
+ if(stream&&t!==null&&(best<.76||Math.abs(u-ix)>=R-2||Math.abs(v-iy)>=R-2)&&Math.min(w,h)>=16){
+  // Expand the local search before dropping a measurement on fast motion.
+  findAgain=true;return track(t)
+ }
+}
+if(best<(wide?.72:.62)){
+ misses++;findAgain=true;
+ issue=misses<6?'Finding target…':'Target lost. Freeze and select a distinct mark.';
+ if(misses>=6)data=[];
+ return
+}
+findAgain=false;misses=0;
 function offset(l,r){return l===-2||r===-2||2*best-l-r<1e-6?0:Math.max(-.5,Math.min(.5,.5*(r-l)/(2*best-l-r)))}
 box.x=L+u+offset(score(u-1,v),score(u+1,v));box.y=T+v+offset(score(u,v-1),score(u,v+1));issue='';
 if(t===null)return;
@@ -163,7 +239,8 @@ pen.clearRect(0,0,W,H);let b=drag?selection():box;if(b){
 let {x,y,w,h}=b,s=Math.max(1,W/730,W/Math.max(1,over.clientWidth)),k=Math.min(14*s,w/3,h/3);pen.fillStyle='#54ffe213';pen.fillRect(x,y,w,h);pen.strokeStyle=issue?'#ffb862':'#52ffdf';pen.lineWidth=s;pen.strokeRect(x,y,w,h);pen.lineWidth=s*3;
 for(let i of [1,-1])for(let j of [1,-1]){let u=i>0?x:x+w,v=j>0?y:y+h;pen.beginPath();pen.moveTo(u+k*i,v);pen.lineTo(u,v);pen.lineTo(u,v+k*j);pen.stroke()}
 }
-$('notice').textContent=issue||(!box?'Tap a mark to track it':'')
+$('notice').textContent=issue||(paused&&choosing?(ref?'Ready to track':'Tap a distinctive mark on the mass'):!box?'Tap a mark or freeze the image':'')
+if(stream)selectionLabel()
 }
 function plot(id,pairs,xmax,ymax,unit,bipolar,peak){
 let canvas=$(id),c=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio||1;canvas.width=w*d;canvas.height=h*d;c.scale(d,d);
@@ -211,7 +288,7 @@ function cameraError(e){
 function startPreview(source){
  clearAim();
  const token=++epoch,v=preview,track=source.getVideoTracks()[0];
- stream=source;paused=false;drag=null;box=null;ref=null;issue='';data=[];lastSample=-1;
+ stream=source;choosing=false;findAgain=false;paused=false;drag=null;box=null;ref=null;issue='';data=[];lastSample=-1;
  view.classList.add('live');freezePreview();controls();paint();analyze();
  v.muted=true;v.defaultMuted=true;v.playsInline=true;v.autoplay=true;
  let lastProgress=performance.now(),lastCallback=0,mediaStamp,prevCount, fallback=false;
@@ -275,7 +352,7 @@ function controls(){
 freezePreview();
 $('mode').textContent=(stream?'Live camera':'Demo')+(paused?' · Paused':'');
 $('camtext').textContent=stream?'Stop camera':'Start camera';
-$('pause').innerHTML='<svg viewBox="0 0 24 24"><path fill="currentColor" d="'+(paused?'M6 4v16l14-8z':'M6 5h3v14H6zM15 5h3v14h-3z')+'"/></svg>'+(paused?'Resume':'Pause')
+selectionLabel()
 }
 function frame(t){
 if(paused||drag||t<=lastSample)return;
@@ -284,7 +361,7 @@ if(stream)ctx.drawImage($('vid'),0,0,W,H);else demo(t);
 track(t);paint();if(performance.now()-lastDraw>225){analyze();lastDraw=performance.now()}
 }
 function runDemo(){
-stopPreview();
+stopPreview();choosing=false;findAgain=false;
 epoch++;stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;dimensions(960,540);paused=false;drag=null;clock=0;lastSample=-1;demo(0);target(480,340,100,94);
 for(let i=0;i<=240;i++){demo(i/30);track(i/30)}
 clock=240;lastSample=8;controls();paint();analyze()
@@ -303,8 +380,14 @@ startPreview(source)
 }catch(e){if(stream)runDemo();cameraError(e)}
 finally{$('camera').disabled=false;controls()}
 }
-$('pause').onclick=()=>{paused=!paused;if(!paused)data=[];controls();analyze()}
-$('reset').onclick=()=>{data=[];paused=false;controls();analyze()}
+$('pause').onclick=()=>{
+ if(paused){if(choosing&&!ref){box=null;issue=''}resumeTracking();return}
+ if(stream&&!ready)return;
+ choosing=!!stream&&(!box||!!issue);
+ if(choosing){box=null;ref=null;issue='';data=[]}
+ paused=true;controls();paint();analyze()
+}
+$('reset').onclick=resumeTracking
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('notice').textContent='Full screen unavailable in this browser.'}}
 $('win').onchange=analyze;
 for(let b of $('axis').children){b.classList.toggle('active',b.textContent===choice);b.onclick=()=>{choice=b.textContent;for(let o of $('axis').children)o.classList.toggle('active',o===b);analyze()}}
