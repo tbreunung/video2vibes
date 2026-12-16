@@ -5,7 +5,7 @@
 Measure vibration frequencies with your smartphone or webcam. Select a point on a moving object and watch its displacement and frequency spectrum update in real time.
 
 <p align="center">
-  <img src="screenshot.png" alt="video2vibes demonstration" width="85%">
+  <img src="video2vibes_screenshot.png" alt="video2vibes demonstration" width="85%">
 </p>
 
 
