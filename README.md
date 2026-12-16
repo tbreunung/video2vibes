@@ -10,6 +10,7 @@ Measure vibration frequencies with a phone or laptop camera. Select a point on a
   </a>
 </h2>
 
+
 ## First measurement
 
 1. Open the site in a browser (tested with Chrome and Safari so far).
