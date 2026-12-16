@@ -11,11 +11,23 @@ footer.row{flex-wrap:wrap}footer button.clear{color:#8ce6dd;padding:6px 0;text-d
 .view.live.frozen #screen{opacity:1}
 #retry{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#123c42;border-color:#59e5d5;width:max-content;max-width:90%}
 #retry[hidden]{display:none}
+
+.view{width:100%;flex:none}
+.view.live{aspect-ratio:var(--camera-ratio,16/9);max-height:68vh;max-height:68svh}
+#overlay{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#loupe{position:absolute;top:8px;width:min(38%,150px);height:auto;border:2px solid #62efdb;border-radius:12px;box-shadow:0 3px 12px #0009;pointer-events:none;background:#101923}
+.view.aiming .badge,.view.aiming #notice{visibility:hidden}
+#sizing{display:flex;align-items:center;gap:12px;color:#d2deec;padding:0 16px 10px;font-size:14px}
+#sizing input{min-width:0;flex:1;height:40px;margin:0;accent-color:#55dfcf}
+#sizing output{min-width:55px;text-align:right;font-variant-numeric:tabular-nums}
+#sizing label{display:inline;color:inherit}
+@media(max-width:600px){.view.live{max-height:60svh}.feed{min-width:0}.toolbar{padding-bottom:4px}#sizing{padding:0 12px 4px}.hint{line-height:1.4}}
 </style>
 <header><svg class=logo viewBox="0 0 36 36"><path stroke-width="3" d="M2 18h5l4-10 5 22 5-26 5 20 3-6h5"/></svg><strong>video2vibes</strong><span class="sub muted">Video vibration analyzer</span><button class="clear push" id=help aria-label="Guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.01"/></svg><span class=hide>Guide</span></button><button id=save><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export CSV</button></header>
-<main><section class=feed><div class=view><video id="vid" autoplay muted playsinline webkit-playsinline disablepictureinpicture></video><canvas id=screen></canvas><canvas id=overlay></canvas><span class=badge id=mode>Demo</span><span class=badge id=rate></span><div id=notice></div><button id="retry" hidden>Tap to resume camera</button></div>
+<main><section class=feed><div class=view><video id="vid" autoplay muted playsinline webkit-playsinline disablepictureinpicture></video><canvas id=screen></canvas><canvas id=overlay aria-label="Tap a feature to track it"></canvas><canvas hidden id="loupe" width="300" height="300" aria-hidden="true"></canvas><span class=badge id=mode>Demo</span><span class=badge id=rate></span><div id=notice></div><button id="retry" hidden>Tap to resume camera</button></div>
 <div class="row toolbar"><button class=primary id=camera><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4z"/></svg><span id=camtext>Start camera</span></button><button id=pause></button><button class="square push" id=reset title="Restart measurement" aria-label="Restart measurement"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button><button class=square id=full title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
-<div class="row hint"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/><circle cx="12" cy="12" r="3"/></svg>Drag a box around a high-contrast feature to track its motion.</div></section>
+<div id="sizing"><label for="size">Target size</label><input type="range" id="size" min="20" max="200" step="2" value="100"><output id="pixels" for="size">100 px</output></div>
+<div class="row hint"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/><circle cx="12" cy="12" r="3"/></svg>Tap a mark to track it. Hold and slide to aim with the magnifier.</div></section>
 <section class=stats><div><h2>Dominant frequency</h2><div><span class=num id=freq>—</span><span class=unit>Hz</span></div><small id=quality></small></div>
 <div class=peaks><div class=row><h2>Detected peaks</h2><small class=push>Amplitude</small></div><div id=peaks></div></div>
 <div class=settings><div style="font-size:14px;color:#aab8ca">Motion axis<div style="height:9px"></div><div class=group id=axis><button>Auto</button><button>X</button><button>Y</button></div></div><label>Time window<select id=win><option>2 s</option><option>4 s</option><option selected>8 s</option><option>16 s</option><option>32 s</option></select></label></div></section>
@@ -30,7 +42,7 @@ footer.row{flex-wrap:wrap}footer button.clear{color:#8ce6dd;padding:6px 0;text-d
 </dialog>
 <dialog id=guide><div class=row><h2>Measuring vibrations</h2><button class=push onclick="this.closest('dialog').close()">Close</button></div>
 <p>Choose <b>Start camera</b> and allow access. If the image freezes, tap <b>Tap to resume camera</b> when it appears. If access is blocked, open the site directly in a browser and check camera permissions. Stop camera returns to the demo.</p>
-<p>Fix the camera in place and use bright, steady lighting. Drag over a distinctive mark or corner on the moving part. Keep the box clear of the background. A small contrasting sticker works well. Reselect if the target slips.</p>
+<p>Fix the camera in place and use bright, steady lighting. On a phone, tap a distinctive mark or corner. Hold and slide for a magnified view, then lift to track. Adjust Target size before or after tapping. Use Pause to select on a still image and Resume to measure. With a mouse, click or drag a rectangle. Keep the box clear of the background. A small contrasting sticker works well. Reselect if the target slips.</p>
 <p><b>Auto</b> selects the axis with larger detrended motion. X points right and Y down. Displacement is measured in analysis pixels, with the longest frame dimension capped at 960 px. Pause freezes the data. Resume starts a new window.</p>
 <p>The spectrum uses a linear detrend and Hann window with frame timestamps. The nominal resolution is 1 divided by the captured duration. Allow at least two cycles. Peak amplitudes are fitted sequentially to reduce false detections from uneven timing. Peaks below 8% of the strongest amplitude or near the noise floor are omitted.</p>
 <p>Stay well below half the measured frame rate. Faster motion can appear as a false lower frequency. Dropped frames, camera shake, blur and lighting flicker can distort readings.</p>
@@ -39,7 +51,19 @@ footer.row{flex-wrap:wrap}footer button.clear{color:#8ce6dd;padding:6px 0;text-d
 <script>
 const $=id=>document.getElementById(id), screenC=$('screen'),ctx=screenC.getContext('2d',{willReadFrequently:true}),over=$('overlay'),pen=over.getContext('2d');
 let W,H,stream,paused=false,drag=null,box,ref,data=[],choice='Auto',result,issue='',clock=0,epoch=0,queued=0;
-function dimensions(w,h){screenC.width=over.width=W=w;screenC.height=over.height=H=h}
+const loupe=$('loupe'),lens=loupe.getContext('2d'),sizeInput=$('size');
+let pointer=null,touchAim=false,origin=null,shape=[1,1];
+function syncSize(w,h){
+ const n=Math.max(w,h);
+ shape=[w/n,h/n];
+ sizeInput.max=Math.max(200,Math.ceil(n));sizeInput.value=Math.round(n);
+ $('pixels').textContent=Math.round(n)+' px'
+}
+function dimensions(w,h){
+ view.style.setProperty('--camera-ratio',w+' / '+h);
+ clearAim();
+ syncSize(Math.max(32,Math.round(Math.min(w,h)*.16/2)*2),Math.max(32,Math.round(Math.min(w,h)*.16/2)*2));
+screenC.width=over.width=W=w;screenC.height=over.height=H=h}
 const bg=document.createElement('canvas');bg.width=960;bg.height=540;
 function metal(c,x,w,colors){let g=c.createLinearGradient(x,0,x+w,0);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
 const steel=['#343d45','#939ca0','#f4f5ef','#8c979f','#414954','#1d222a','#858c90'];
@@ -66,7 +90,7 @@ for(let r of [35,29,17,7]){c.fillStyle=r===35||r===17?'#f4f4e9':'#171e26';c.begi
 }
 function target(x,y,w,h){
 w=Math.min(W,Math.max(16,Math.round(w)));h=Math.min(H,Math.max(16,Math.round(h)));
-box={x:Math.max(0,Math.min(W-w,Math.round(x-w/2))),y:Math.max(0,Math.min(H-h,Math.round(y-h/2))),w,h};ref=null;data=[];issue='';track(null);paint();analyze()
+syncSize(w,h);box={x:Math.max(0,Math.min(W-w,Math.round(x-w/2))),y:Math.max(0,Math.min(H-h,Math.round(y-h/2))),w,h};ref=null;data=[];issue='';track(null);paint();analyze()
 }
 function track(t){
 if(!box)return;
@@ -136,10 +160,10 @@ return {samples,times,z,span,fps,dir,spec,peaks,df}
 }
 function paint(){
 pen.clearRect(0,0,W,H);let b=drag?selection():box;if(b){
-let {x,y,w,h}=b,s=W/730,k=Math.min(14*s,w/3,h/3);pen.fillStyle='#54ffe213';pen.fillRect(x,y,w,h);pen.strokeStyle=issue?'#ffb862':'#52ffdf';pen.lineWidth=s;pen.strokeRect(x,y,w,h);pen.lineWidth=s*3;
+let {x,y,w,h}=b,s=Math.max(1,W/730,W/Math.max(1,over.clientWidth)),k=Math.min(14*s,w/3,h/3);pen.fillStyle='#54ffe213';pen.fillRect(x,y,w,h);pen.strokeStyle=issue?'#ffb862':'#52ffdf';pen.lineWidth=s;pen.strokeRect(x,y,w,h);pen.lineWidth=s*3;
 for(let i of [1,-1])for(let j of [1,-1]){let u=i>0?x:x+w,v=j>0?y:y+h;pen.beginPath();pen.moveTo(u+k*i,v);pen.lineTo(u,v);pen.lineTo(u,v+k*j);pen.stroke()}
 }
-$('notice').textContent=issue||(!box?'Drag to select a target':'')
+$('notice').textContent=issue||(!box?'Tap a mark to track it':'')
 }
 function plot(id,pairs,xmax,ymax,unit,bipolar,peak){
 let canvas=$(id),c=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio||1;canvas.width=w*d;canvas.height=h*d;c.scale(d,d);
@@ -185,6 +209,7 @@ function cameraError(e){
  if(!$('failed').open)$('failed').showModal();
 }
 function startPreview(source){
+ clearAim();
  const token=++epoch,v=preview,track=source.getVideoTracks()[0];
  stream=source;paused=false;drag=null;box=null;ref=null;issue='';data=[];lastSample=-1;
  view.classList.add('live');freezePreview();controls();paint();analyze();
@@ -284,11 +309,61 @@ $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exi
 $('win').onchange=analyze;
 for(let b of $('axis').children){b.classList.toggle('active',b.textContent===choice);b.onclick=()=>{choice=b.textContent;for(let o of $('axis').children)o.classList.toggle('active',o===b);analyze()}}
 function point(e){let r=over.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return [Math.min(W,Math.max(0,(e.clientX-r.left-r.width/2)/s+W/2)),Math.min(H,Math.max(0,(e.clientY-r.top-r.height/2)/s+H/2))]}
-function selection(){let [a,b,x,y]=drag;return {x:Math.min(x,a),y:Math.min(y,b),w:Math.abs(x-a),h:Math.abs(y-b)}}
-over.onpointerdown=e=>{if(stream&&!ready)return;over.setPointerCapture(e.pointerId);drag=[...point(e),...point(e)];freezePreview();paint()};
-over.onpointermove=e=>{if(drag){drag.splice(2,2,...point(e));paint()}};
-over.onpointercancel=()=>{drag=null;freezePreview();paint()};
-over.onpointerup=e=>{if(!drag)return;drag.splice(2,2,...point(e));let {x,y,w,h}=selection();drag=null;freezePreview();target(x+w/2,y+h/2,w||60,h||60)}
+function selection(){
+ const [a,b,x,y]=drag;
+ if(touchAim||Math.hypot(x-a,y-b)<6){
+  const w=Math.min(W,+sizeInput.value),h=Math.min(H,+sizeInput.value);
+  return {x:Math.max(0,Math.min(W-w,x-w/2)),y:Math.max(0,Math.min(H-h,y-h/2)),w,h}
+ }
+ return {x:Math.min(x,a),y:Math.min(y,b),w:Math.abs(x-a),h:Math.abs(y-b)}
+}
+function clearAim(){
+ pointer=null;drag=null;origin=null;touchAim=false;loupe.hidden=true;
+ view.classList.remove('aiming');freezePreview()
+}
+function aim(e){
+ const r=over.getBoundingClientRect(),scale=Math.min(r.width/W,r.height/H);
+ // Ignore the small finger movement that often accompanies a tap.
+ if(touchAim){
+  const dx=e.clientX-origin[0],dy=e.clientY-origin[1];
+  drag[2]=Math.max(0,Math.min(W,drag[0]+dx/scale));
+  drag[3]=Math.max(0,Math.min(H,drag[1]+dy/scale))
+ }else drag.splice(2,2,...point(e));
+ paint();
+ if(!touchAim)return;
+ const {x,y,w,h}=selection(),span=Math.max(w*1.35,50/scale),zoom=300/span;
+ loupe.hidden=false;
+ const right=e.clientX-r.left<r.width/2;
+ loupe.style.left=right?'auto':'8px';loupe.style.right=right?'8px':'auto';
+ lens.fillStyle='#0b111b';lens.fillRect(0,0,300,300);
+ lens.drawImage(screenC,150-(x+w/2)*zoom,150-(y+h/2)*zoom,W*zoom,H*zoom);
+ lens.strokeStyle='#53ffe0';lens.lineWidth=4;
+ lens.strokeRect(150-w*zoom/2,150-h*zoom/2,w*zoom,h*zoom);
+ lens.beginPath();lens.moveTo(135,150);lens.lineTo(165,150);lens.moveTo(150,135);lens.lineTo(150,165);
+ lens.strokeStyle='#000a';lens.lineWidth=6;lens.stroke();lens.strokeStyle='white';lens.lineWidth=3;lens.stroke()
+}
+over.onpointerdown=e=>{
+ if(pointer!==null||e.button!==0||(stream&&!ready))return;
+ const r=over.getBoundingClientRect(),scale=Math.min(r.width/W,r.height/H);
+ if(Math.abs(e.clientX-r.left-r.width/2)>W*scale/2||Math.abs(e.clientY-r.top-r.height/2)>H*scale/2)return;
+ e.preventDefault();pointer=e.pointerId;over.setPointerCapture(pointer);
+ touchAim=e.pointerType!=='mouse';origin=[e.clientX,e.clientY];
+ drag=[...point(e),...point(e)];view.classList.add('aiming');freezePreview();aim(e)
+};
+over.onpointermove=e=>{if(pointer===e.pointerId&&drag)aim(e)};
+over.onpointercancel=over.onlostpointercapture=e=>{if(pointer===e.pointerId){clearAim();paint()}};
+over.onpointerup=e=>{
+ if(pointer!==e.pointerId||!drag)return;
+ if(!touchAim)aim(e);
+ const {x,y,w,h}=selection();clearAim();target(x+w/2,y+h/2,w,h)
+};
+over.oncontextmenu=e=>e.preventDefault();
+sizeInput.oninput=()=>{
+ const n=+sizeInput.value;$('pixels').textContent=n+' px';
+ if(box&&!drag){
+  const keep=shape;target(box.x+box.w/2,box.y+box.h/2,n*shape[0],n*shape[1]);shape=keep
+ }
+};
 $('help').onclick=()=>$('guide').showModal();
 $('save').onclick=()=>{
 let r=result;if(!r)return;let csv='time_s,x_px,y_px,detrended_'+r.dir+'_px,frequency_Hz,amplitude_px\n';
