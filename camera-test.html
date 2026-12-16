@@ -1,0 +1,333 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name="description" content="Measure vibration frequencies from live camera video. Track a feature, inspect its displacement and frequency spectrum, and export data as CSV.">
+<title>video2vibes · Video vibration analyzer</title>
+<style>
+*{box-sizing:border-box}body{background:#090e15;color:#edf2fa;margin:0;font:16px Arial,sans-serif;color-scheme:dark}main,header{width:min(1250px,94%);margin:auto}header,.row,button,.group,summary{display:flex;align-items:center;gap:10px}header{height:82px;gap:14px}strong{font-size:23px;letter-spacing:-.8px}small,.muted,footer{color:#9baabe;font-size:14px}.sub{padding:4px 16px;border-left:1px solid #364152}.push{margin-left:auto}button,select{font:inherit;font-weight:500;font-size:14px;background:#1a2330;border:1px solid #334052;border-radius:8px;color:inherit;padding:10px 14px;cursor:pointer;justify-content:center}button:hover,select:hover{background:#293849}button:disabled{opacity:.5;cursor:default}svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.logo{width:38px;height:38px;color:#54e2d3}.clear{background:none;border-color:transparent}.primary{background:#55dfcf;color:#062521;border-color:transparent;font-weight:600}.primary:hover{background:#84f7e9}section,dialog{background:#111923;border:1px solid #273240;border-radius:15px;overflow:hidden}main{display:grid;gap:18px;grid-template-columns:1.8fr 1fr}.view{position:relative;background:#080d13;aspect-ratio:16/9;overflow:hidden}#screen,#overlay{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}#overlay{touch-action:none;cursor:crosshair}.badge{position:absolute;top:16px;left:16px;background:#080e17cf;padding:7px 10px;font-size:13px;border-radius:6px;pointer-events:none;display:flex;align-items:center;gap:8px}.badge:before{content:'';width:7px;height:7px;background:#55dfcf;border-radius:50%}#rate{left:auto;right:16px;font-family:monospace}#rate:before{display:none}.toolbar{padding:16px;flex-wrap:wrap}.square{padding:10px}.stats{padding:24px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}h2,h3,p{margin:0}h2{font-size:17px;font-weight:600}h3{font-size:14px;color:#adbbcb;font-weight:500}.num{font-size:clamp(50px,5vw,78px);letter-spacing:-3px;color:#59e5d5;font-weight:500;font-variant-numeric:tabular-nums}.unit{color:#59e5d5;font-size:26px;margin-left:10px}.peaks{border-block:1px solid #293543;padding:18px 0}#peaks{min-height:82px;margin-top:10px;font-size:14px;font-variant-numeric:tabular-nums}.peak{display:grid;grid-template-columns:78px 1fr 74px;align-items:center;gap:10px;height:28px}.bar{background:#263341;height:5px;border-radius:8px}.bar div{background:#b29aff;height:100%;border-radius:8px}.peak span:last-child{text-align:right;color:#b7c5d6}.group{background:#0b111b;border:1px solid #2b3747;border-radius:8px;gap:2px;padding:3px}.group button{flex:1;background:none;border:none;color:#9eaec2;padding:8px}.group button.active{background:#263844;color:#64ead9;border-radius:5px}.settings{display:grid;grid-template-columns:1.45fr 1fr;gap:16px}label{display:grid;gap:9px;font-size:14px;color:#aab8ca}select{width:100%;color:white;appearance:none;background:#192330 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath stroke='white' fill='none' d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center}.charts{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:18px}.chart{padding:20px 20px 10px}.chart canvas{width:100%;height:205px;display:block;margin-top:12px}.chart svg{color:#59e5d5}.chart:last-child svg{color:#b39aff}footer{grid-column:1/-1;padding-bottom:24px;line-height:1.5}dialog{max-width:min(94%,530px);padding:26px;color:inherit;line-height:1.55;overflow:auto}dialog p{margin-top:14px;color:#c2ccda}dialog::backdrop{background:#000a}#notice{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;padding:8px 12px;border-radius:6px;background:#08121eef;font-size:14px;pointer-events:none}#notice:empty{display:none}.feed{display:flex;flex-direction:column;justify-content:space-between}.view{margin:auto 0}.hint{padding:0 18px 16px;font-size:14px;color:#a6b7ca}.hint svg{flex-shrink:0} 
+@media(max-width:960px){main{grid-template-columns:1fr}.stats{display:grid;grid-template-columns:1fr 1fr}.peaks{border:0;padding:0}.settings{grid-column:1/-1}.sub{display:none}.charts{grid-template-columns:1fr}}
+@media(max-width:580px){header{gap:5px;height:68px}strong{font-size:19px}.logo{width:28px}button{padding:10px}.toolbar{gap:6px;padding:10px}.stats{display:flex;padding:18px}.badge{top:8px;left:8px}#rate{right:8px}.chart{padding:16px 10px 6px}.row{gap:6px}.hint{padding:4px 12px 12px}.hide{display:none}main,.charts{gap:12px}.settings{gap:10px}#camera{font-size:13px}}
+footer.row{flex-wrap:wrap}footer button.clear{color:#8ce6dd;padding:6px 0;text-decoration:underline;text-underline-offset:3px}footer button.clear:hover{background:none;color:white}
+
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#080d13;pointer-events:none}
+.view.live #screen{opacity:0}
+.view.live.frozen #screen{opacity:1}
+#retry{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#123c42;border-color:#59e5d5;width:max-content;max-width:90%}
+#retry[hidden]{display:none}
+
+.view.plain>:not(video){display:none}
+.view.plain #vid{pointer-events:auto}
+#check{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;padding:12px;gap:10px}
+#status{width:100%;font:14px monospace;color:#b9d7da}
+#check button{flex:1;white-space:nowrap}
+#check h2{flex-basis:100%}
+</style>
+<header><svg class=logo viewBox="0 0 36 36"><path stroke-width="3" d="M2 18h5l4-10 5 22 5-26 5 20 3-6h5"/></svg><strong>video2vibes</strong><span class="sub muted">Video vibration analyzer</span><button class="clear push" id=help aria-label="Guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.01"/></svg><span class=hide>Guide</span></button><button id=save><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export CSV</button></header>
+<main><section id="check"><h2>Camera test · 03</h2>
+<button id="rear" class="primary">Rear camera</button><button id="front">Front camera</button>
+<button id="toggle" disabled>Enable analysis</button>
+<div id="status">Select a camera to test video alone. Move your hand in front of the lens.</div></section><section class=feed><div class=view><video id="vid" muted playsinline webkit-playsinline disablepictureinpicture></video><canvas id=screen></canvas><canvas id=overlay></canvas><span class=badge id=mode>Demo</span><span class=badge id=rate></span><div id=notice></div><button id="retry" hidden>Tap to resume camera</button></div>
+<div class="row toolbar"><button class=primary id=camera><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4z"/></svg><span id=camtext>Start camera</span></button><button id=pause></button><button class="square push" id=reset title="Restart measurement" aria-label="Restart measurement"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button><button class=square id=full title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
+<div class="row hint"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/><circle cx="12" cy="12" r="3"/></svg>Drag a box around a high-contrast feature to track its motion.</div></section>
+<section class=stats><div><h2>Dominant frequency</h2><div><span class=num id=freq>—</span><span class=unit>Hz</span></div><small id=quality></small></div>
+<div class=peaks><div class=row><h2>Detected peaks</h2><small class=push>Amplitude</small></div><div id=peaks></div></div>
+<div class=settings><div style="font-size:14px;color:#aab8ca">Motion axis<div style="height:9px"></div><div class=group id=axis><button>Auto</button><button>X</button><button>Y</button></div></div><label>Time window<select id=win><option>2 s</option><option>4 s</option><option selected>8 s</option><option>16 s</option><option>32 s</option></select></label></div></section>
+<div class=charts><section class=chart><div class=row><svg viewBox="0 0 24 24"><path d="M1 12Q4 -6 8 12T16 12T23 12"/></svg><h2>Displacement</h2><small id=motion class=push></small></div><canvas id=trace></canvas></section>
+<section class=chart><div class=row><svg viewBox="0 0 24 24"><path d="M3 20v-6m5 6V4m5 16v-9m5 9V7m5 13v-3"/></svg><h2>Frequency spectrum</h2><small class=push>Amplitude (px)</small></div><canvas id=spectrum></canvas></section></div>
+<footer class=row><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Video is processed locally in your browser.</span>
+<button class="clear push" onclick="document.getElementById('credits').showModal()">AI disclosure</button></footer></main>
+<dialog id="credits" aria-labelledby="credit-title">
+<div class="row"><h2 id="credit-title">About video2vibes</h2><button class="push" onclick="this.closest('dialog').close()">Close</button></div>
+<p>Thomas Breunung developed this teaching tool with OpenAI Codex, an AI coding assistant based on GPT-6. Codex generated the interface, motion tracking and frequency analysis code, helped test the software with simulated signals, and drafted the documentation.</p>
+<p>The measurements use template matching and Fourier analysis. No AI model runs during measurements. The application processes video and displacement data on your device and does not upload them.</p>
+</dialog>
+<dialog id=guide><div class=row><h2>Measuring vibrations</h2><button class=push onclick="this.closest('dialog').close()">Close</button></div>
+<p>Choose <b>Start camera</b> and allow access. If the image freezes, tap <b>Tap to resume camera</b> when it appears. If access is blocked, open the site directly in a browser and check camera permissions. Stop camera returns to the demo.</p>
+<p>Fix the camera in place and use bright, steady lighting. Drag over a distinctive mark or corner on the moving part. Keep the box clear of the background. A small contrasting sticker works well. Reselect if the target slips.</p>
+<p><b>Auto</b> selects the axis with larger detrended motion. X points right and Y down. Displacement is measured in analysis pixels, with the longest frame dimension capped at 960 px. Pause freezes the data. Resume starts a new window.</p>
+<p>The spectrum uses a linear detrend and Hann window with frame timestamps. The nominal resolution is 1 divided by the captured duration. Allow at least two cycles. Peak amplitudes are fitted sequentially to reduce false detections from uneven timing. Peaks below 8% of the strongest amplitude or near the noise floor are omitted.</p>
+<p>Stay well below half the measured frame rate. Faster motion can appear as a false lower frequency. Dropped frames, camera shake, blur and lighting flicker can distort readings.</p>
+<p>The demo simulates vertical motion at 2.4, 5.1 and 8.2 Hz sampled at 30 fps. Export saves the current displacement samples and spectrum.</p></dialog>
+
+<script>
+const $=id=>document.getElementById(id), screenC=$('screen'),ctx=screenC.getContext('2d',{willReadFrequently:true}),over=$('overlay'),pen=over.getContext('2d');
+let W,H,stream,paused=false,drag=null,box,ref,data=[],choice='Auto',result,issue='',clock=0,epoch=0,queued=0;
+function dimensions(w,h){screenC.width=over.width=W=w;screenC.height=over.height=H=h}
+const bg=document.createElement('canvas');bg.width=960;bg.height=540;
+function metal(c,x,w,colors){let g=c.createLinearGradient(x,0,x+w,0);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+const steel=['#343d45','#939ca0','#f4f5ef','#8c979f','#414954','#1d222a','#858c90'];
+function background(){
+let c=bg.getContext('2d'),g=c.createRadialGradient(390,220,20,470,230,620);g.addColorStop(0,'#394652');g.addColorStop(1,'#121b25');c.fillStyle=g;c.fillRect(0,0,960,540);
+for(let x=0;x<960;x+=32){c.fillStyle='#b4cde012';c.fillRect(x,0,1,540);c.fillRect(0,x,960,1)}
+for(let i=0;i<45000;i++){c.fillStyle=Math.random()<.5?'#00000009':'#ffffff08';c.fillRect(Math.random()*960,Math.random()*540,1,1)}
+c.fillStyle=metal(c,206,34,steel);c.fillRect(206,0,34,540);
+c.shadowColor='#0009';c.shadowBlur=12;c.shadowOffsetY=8;c.fillStyle='#626d76';c.fillRect(182,19,390,30);c.shadowBlur=c.shadowOffsetY=0;
+c.fillStyle='#aab4bc';c.fillRect(182,19,390,3);c.fillStyle='#202632';c.fillRect(182,43,390,6);
+for(let x of [223,480]){c.fillStyle=metal(c,x-13,26,steel);c.fillRect(x-13,10,26,50);c.fillStyle='#20262c';c.beginPath();c.arc(x,34,8,0,7);c.fill();c.fillStyle='#909ca3';c.fillRect(x-5,33,10,2)}
+c.fillStyle=metal(c,684,55,['#606d76','#cbd2d2','#a0a9b0']);c.fillRect(684,0,55,540);c.fillStyle='#25303c';c.font='14px Arial';
+for(let i=0;i<108;i++){c.fillRect(684,i*5,i%10?i%5?10:17:24,1.4);if(!(i%10))c.fillText(i/10,714,i*5+5)}
+}
+function demo(t){
+let y=340+12*Math.sin(2*Math.PI*2.4*t)+4*Math.sin(2*Math.PI*5.1*t)+2*Math.cos(2*Math.PI*8.2*t),c=ctx;c.drawImage(bg,0,0);c.save();c.translate(480,0);
+c.fillStyle=metal(c,-6,12,steel);c.fillRect(-6,50,12,32);c.fillRect(-6,y-103,12,50);
+for(let i=0;i<11;i++){let a=75+i*(y-171)/11,b=a+(y-171)/11;c.lineCap='round';c.beginPath();c.moveTo(-40,a);c.lineTo(40,b+3);c.strokeStyle='#151c23';c.lineWidth=9;c.stroke();c.beginPath();c.moveTo(40,b+3);c.bezierCurveTo(54,b-5,-51,b-8,-40,b);c.strokeStyle='#171c22';c.lineWidth=11;c.stroke();c.lineWidth=8;c.strokeStyle=metal(c,-44,88,steel);c.stroke();c.translate(0,-2);c.strokeStyle='#ffffff68';c.lineWidth=1.5;c.stroke();c.translate(0,2)}
+c.translate(0,y);c.fillStyle=metal(c,-30,60,steel);c.fillRect(-30,-86,60,20);
+c.shadowColor='#0008';c.shadowBlur=20;c.shadowOffsetY=16;c.fillStyle='#752c0a';c.beginPath();c.roundRect(-105,-70,210,142,10);c.fill();c.shadowBlur=c.shadowOffsetY=0;
+c.fillStyle=metal(c,-105,210,['#8e340a','#e77419','#ffad47','#fa8a21','#ce530c','#84300a','#b34908']);c.beginPath();c.roundRect(-105,-70,210,135,8);c.fill();
+c.fillStyle='#ffca7b';c.fillRect(-99,-69,198,3);c.fillStyle='#55200088';for(let h of [-56,51])c.fillRect(-104,h,208,3);
+for(let r of [35,29,17,7]){c.fillStyle=r===35||r===17?'#f4f4e9':'#171e26';c.beginPath();c.arc(0,0,r,0,7);c.fill()}c.restore()
+}
+function target(x,y,w,h){
+w=Math.min(W,Math.max(16,Math.round(w)));h=Math.min(H,Math.max(16,Math.round(h)));
+box={x:Math.max(0,Math.min(W-w,Math.round(x-w/2))),y:Math.max(0,Math.min(H-h,Math.round(y-h/2))),w,h};ref=null;data=[];issue='';track(null);paint();analyze()
+}
+function track(t){
+if(!box)return;
+let {x,y,w,h}=box,step=Math.max(1,Math.ceil(Math.max(w,h)/30)),R=Math.min(48,Math.max(18,Math.round(Math.max(w,h)*.38))),L=Math.max(0,Math.floor(x)-R),T=Math.max(0,Math.floor(y)-R),width=Math.min(W-L,w+2*R+1),height=Math.min(H-T,h+2*R+1),p=ctx.getImageData(L,T,width,height).data;
+let a=new Uint8Array(width*height);for(let i=0;i<a.length;i++)a[i]=(p[i*4]+2*p[i*4+1]+p[i*4+2])>>2;
+let ix=Math.round(x)-L,iy=Math.round(y)-T;
+if(!ref){
+let z=[],sum=0;for(let j=0;j<h;j+=step)for(let i=0;i<w;i+=step){let v=a[(j+iy)*width+i+ix];z.push(v);sum+=v}
+let q=z.map(v=>v-sum/z.length),norm=Math.sqrt(q.reduce((s,v)=>s+v*v,0));if(norm<5*Math.sqrt(q.length)){issue='Low contrast. Select a distinct mark.';return}
+ref={q:q.map(v=>v/norm),x,y}
+}
+const q=ref.q,n=q.length;
+function score(u,v){
+if(u<0||v<0||u+w>width||v+h>height)return -2;
+let s=0,b=0,d=0,k=0;for(let j=0;j<h;j+=step){let m=(v+j)*width+u;for(let i=0;i<w;i+=step){let f=a[m+i];s+=f;b+=f*f;d+=q[k++]*f}}
+return d/Math.sqrt(Math.max(1,b-s*s/n))}
+let best=score(ix,iy),u=ix,v=iy;
+function scan(cx,cy,r,inc){for(let j=-r;j<=r;j+=inc)for(let i=-r;i<=r;i+=inc){let f=score(cx+i,cy+j);if(f>best+1e-9){best=f;u=cx+i;v=cy+j}}}
+if(best<.995)scan(ix,iy,R-R%3,3);scan(u,v,2,1);
+if(best<.62){issue='Tracking lost. Select the feature again.';data=[];return}
+function offset(l,r){return l===-2||r===-2||2*best-l-r<1e-6?0:Math.max(-.5,Math.min(.5,.5*(r-l)/(2*best-l-r)))}
+box.x=L+u+offset(score(u-1,v),score(u+1,v));box.y=T+v+offset(score(u,v-1),score(u,v+1));issue='';
+if(t===null)return;
+if(data.length&&t-data.at(-1).t>.35)data=[];
+if(!data.length||t>data.at(-1).t)data.push({t,x:box.x-ref.x,y:box.y-ref.y});
+while(data.length&&data[0].t<t-32.001)data.shift()
+}
+function compute(samples,axis){
+let N=samples.length;if(N<4)return;
+let times=samples.map(p=>p.t-samples[0].t),span=times.at(-1),fps=(N-1)/span;
+let sum=a=>a.reduce((s,x)=>s+x,0),mean=sum(times)/N,dt=times.map(t=>t-mean),ss=sum(dt.map(t=>t*t));
+function detrend(k){let avg=sum(samples.map(p=>p[k]))/N,m=sum(samples.map((p,i)=>dt[i]*(p[k]-avg)))/ss;return samples.map((p,i)=>p[k]-avg-m*dt[i])}
+let x=detrend('x'),y=detrend('y'),power=a=>sum(a.map(v=>v*v)),dir=axis==='Auto'?(power(x)>power(y)?'X':'Y'):axis,z=dir==='X'?x:y;
+let peaks=[],spec=[],df=1/span;
+if(span>=1&&N>=12){
+let weights=times.map(t=>1-Math.cos(2*Math.PI*t/span)),scale=2/sum(weights),weighted=z.map((v,i)=>v*weights[i]*scale);
+
+// Step through Fourier bins by rotating the complex phase for each timestamp.
+let bins=4*(N-1)+1,real=new Float64Array(bins),imag=new Float64Array(bins);
+for(let i=0;i<N;i++){
+let th=2*Math.PI*times[i]*df/8,c=Math.cos(th),s=Math.sin(th),a=weighted[i],b=0;
+for(let j=0;j<bins;j++){real[j]+=a;imag[j]+=b;let next=a*c-b*s;b=a*s+b*c;a=next}
+}
+for(let j=0;j<bins;j++)spec.push([j*df/8,Math.hypot(real[j],imag[j])]);
+let floor=Math.max(.035,5*spec.map(p=>p[1]).sort((a,b)=>a-b)[Math.floor(spec.length/2)]);
+let candidates=[];
+for(let i=16;i<spec.length-1;i++){let [f,b]=spec[i],a=spec[i-1][1],c=spec[i+1][1];if(b>floor&&b>a&&b>=c){f+=df/16*(c-a)/(2*b-a-c);candidates.push([f,b])}}
+candidates.sort((a,b)=>b[1]-a[1]);
+// Fit both quadratures on the actual sample grid to reject timing sidebands.
+for(let [f,b] of candidates){
+if(peaks.length===3||b<floor)break;
+if(peaks.some(q=>Math.abs(q[0]-f)<1.5*df))continue;
+let C=times.map(t=>Math.cos(2*Math.PI*f*t)),S=times.map(t=>Math.sin(2*Math.PI*f*t));
+let cc=0,ss=0,cs=0,xc=0,xs=0;
+for(let i=0;i<N;i++){
+let w=weights[i]*scale;cc+=w*C[i]*C[i];ss+=w*S[i]*S[i];cs+=w*C[i]*S[i];xc+=weighted[i]*C[i];xs+=weighted[i]*S[i]
+}
+let det=cc*ss-cs*cs;if(det<.05)continue;
+let u=(xc*ss-xs*cs)/det,v=(xs*cc-xc*cs)/det,amp=Math.hypot(u,v);
+if(amp<floor)continue;
+peaks.push([f,amp]);floor=Math.max(floor,.08*amp);
+for(let i=0;i<N;i++)weighted[i]-=weights[i]*scale*(C[i]*u+S[i]*v)
+}
+peaks.sort((a,b)=>b[1]-a[1])
+}
+return {samples,times,z,span,fps,dir,spec,peaks,df}
+}
+function paint(){
+pen.clearRect(0,0,W,H);let b=drag?selection():box;if(b){
+let {x,y,w,h}=b,s=W/730,k=Math.min(14*s,w/3,h/3);pen.fillStyle='#54ffe213';pen.fillRect(x,y,w,h);pen.strokeStyle=issue?'#ffb862':'#52ffdf';pen.lineWidth=s;pen.strokeRect(x,y,w,h);pen.lineWidth=s*3;
+for(let i of [1,-1])for(let j of [1,-1]){let u=i>0?x:x+w,v=j>0?y:y+h;pen.beginPath();pen.moveTo(u+k*i,v);pen.lineTo(u,v);pen.lineTo(u,v+k*j);pen.stroke()}
+}
+$('notice').textContent=issue||(!box?'Drag to select a target':'')
+}
+function plot(id,pairs,xmax,ymax,unit,bipolar,peak){
+let canvas=$(id),c=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio||1;canvas.width=w*d;canvas.height=h*d;c.scale(d,d);
+let left=43,right=w-18,top=16,bottom=h-40,color=bipolar?'#57dfce':'#b39aff',X=x=>left+(right-left)*x/xmax,Y=y=>bottom-(bottom-top)*(bipolar?.5+y/(2*ymax):y/ymax);
+c.font='12px Arial';c.fillStyle='#9dadc1';c.strokeStyle='#273342';c.lineWidth=1;
+function line(x,y,u,v){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()}
+for(let i=0;i<=4;i++){let y=top+(bottom-top)*i/4;c.textAlign='right';c.fillText(+(ymax*(1-i/(bipolar?2:4))).toFixed(3),left-8,y+4);line(left,y,right,y)}
+let count=bipolar?4:w<400?3:5;for(let i=0;i<=count;i++){let v=xmax*i/count,x=X(v);c.textAlign='center';c.fillText(+v.toFixed(1),x,bottom+17);line(x,top,x,bottom)}
+c.fillText(unit,(left+right)/2,h-3);
+if(!pairs.length)return;
+c.beginPath();pairs.forEach(([x,y],i)=>c[i?'lineTo':'moveTo'](X(x),Y(y)));c.strokeStyle=color;c.lineWidth=1.9;c.stroke();c.lineTo(X(pairs.at(-1)[0]),Y(0));c.lineTo(left,Y(0));let g=c.createLinearGradient(0,top,0,bottom);g.addColorStop(0,color+'55');g.addColorStop(1,color+'05');c.fillStyle=g;c.fill();
+if(peak){let x=X(peak[0]),y=Y(peak[1]);c.fillStyle=color;c.beginPath();c.arc(x,y,4,0,7);c.fill();c.textAlign=x>right-78?'right':'left';c.font='bold 13px Arial';c.fillText(peak[0].toFixed(2)+' Hz',x+(x>right-78?-9:9),y+3)}
+}
+function analyze(){
+let duration=parseInt($('win').value),r=result=compute(data.filter(p=>p.t>=data.at(-1).t-duration-.001),choice),ps=r?.peaks||[],p=ps[0];
+$('rate').textContent=r?r.fps.toFixed(1)+' fps':stream?'Camera':'30 fps';
+$('freq').textContent=p?p[0].toFixed(2):'—';$('quality').textContent=r?r.span.toFixed(1)+' s captured  ·  '+r.df.toFixed(3)+' Hz resolution':'Waiting for motion data';
+$('peaks').innerHTML=ps.map(([f,a])=>'<div class=peak><span>'+f.toFixed(2)+' Hz</span><div class=bar><div style="width:'+100*a/p[1]+'%"></div></div><span>'+a.toFixed(2)+' px</span></div>').join('')||'<small>'+(!r||!r.spec.length?'Collecting samples…':'No clear periodic motion')+'</small>';
+$('motion').textContent=(r?.dir||choice)+' · px';$('save').disabled=!r;
+function limit(a){let m=Math.max(.04,...a),b=10**Math.floor(Math.log10(m));return Math.ceil(m/b*1.08*2)*b/2}
+plot('trace',r?r.times.map((t,i)=>[t,r.z[i]]):[],duration,r?limit(r.z.map(Math.abs)):1,'Time (s)',true);
+plot('spectrum',r?.spec||[],r?.fps/2||15,r?.spec.length?limit(r.spec.map(p=>p[1])):1,'Frequency (Hz)',false,p)
+}
+let plain=true,face='environment',totalSamples=0,totalCallbacks=0;
+function updateTest(){
+ const testing=!!stream&&plain;
+ view.classList.toggle('plain',testing);
+ preview.controls=testing;
+ $('pause').disabled=$('reset').disabled=testing;
+ $('toggle').disabled=!stream;
+ $('toggle').textContent=plain?'Enable analysis':'Video only';
+ if(!stream)$('status').textContent='Select a camera to test video alone. Move your hand in front of the lens.';
+}
+$('toggle').onclick=()=>{
+ plain=!plain;paused=false;drag=null;box=null;ref=null;data=[];issue='';lastSample=-1;ready=false;
+ updateTest();controls();paint();analyze();
+ if(preview.paused)preview.play().catch(()=>{$('retry').hidden=false})
+};
+let lastDraw=0,lastSample=-1;
+const preview=$('vid'),view=preview.parentElement;
+let watchdog,videoCallback,raf,ready=false;
+function freezePreview(){view.classList.toggle('frozen',!!(paused||drag))}
+function stopPreview(){
+ clearInterval(watchdog);cancelAnimationFrame(raf);
+ if(videoCallback!=null)preview.cancelVideoFrameCallback?.(videoCallback);
+ preview.onpause=null;preview.onplaying=null;preview.onerror=null;
+ view.classList.remove('live','frozen');$('retry').hidden=true;
+ ready=false;preview.pause();
+}
+function cameraError(e){
+ const message={
+  NotAllowedError:'Allow Camera in Safari’s Website Settings for this site, then reload. Open the HTTPS link directly in Safari.',
+  NotFoundError:'No camera detected. Check that a camera is available.',
+  NotReadableError:'Close other apps using the camera, then try again.',
+  NotSupportedError:'Open the HTTPS site directly in Safari or Chrome.'
+ };
+ $('error').textContent=message[e.name]||'Camera error ('+e.name+'). Close other camera apps and retry.';
+ if(!$('failed').open)$('failed').showModal();
+}
+function startPreview(source){
+ const token=++epoch,v=preview,track=source.getVideoTracks()[0];
+ stream=source;paused=false;drag=null;box=null;ref=null;issue='';data=[];lastSample=-1;
+ view.classList.add('live');freezePreview();controls();paint();analyze();
+ v.muted=true;v.defaultMuted=true;v.playsInline=true;v.autoplay=false;
+ let lastProgress=performance.now(),lastCallback=0,mediaStamp,prevCount, fallback=false;
+ function retry(){if(token===epoch&&!document.hidden)$('retry').hidden=false}
+ function play(){
+  if(token!==epoch)return;
+  $('retry').hidden=true;lastProgress=performance.now();
+  v.play().catch(retry);
+ }
+ $('retry').onclick=()=>{
+  if(token!==epoch)return;
+  data=[];lastSample=-1;mediaStamp=undefined;prevCount=undefined;
+  if(!v.paused){v.srcObject=null;v.srcObject=source}
+  play()
+ };
+ track.onended=()=>{if(token===epoch){runDemo();$('notice').textContent='Camera disconnected. Showing demo.'}};
+ v.onpause=retry;v.onerror=retry;
+ v.onplaying=()=>{if(token===epoch){lastProgress=performance.now();$('retry').hidden=true}};
+ totalSamples=totalCallbacks=0;updateTest();v.srcObject=source;play();
+ function sample(t,now){
+  if(v.readyState<2||!v.videoWidth||!v.videoHeight||!Number.isFinite(t)||t===mediaStamp)return;
+  if(mediaStamp!==undefined&&t<mediaStamp){data=[];lastSample=-1}
+  mediaStamp=t;lastProgress=now;$('retry').hidden=true;
+  if(plain||paused||drag)return;
+  const scale=Math.min(1,960/Math.max(v.videoWidth,v.videoHeight));
+  const w=Math.round(v.videoWidth*scale),h=Math.round(v.videoHeight*scale);
+  if(!ready||w!==W||h!==H){
+   ready=true;dimensions(w,h);box=null;ref=null;data=[];lastSample=-1;issue='';analyze()
+  }
+  try{frame(t);totalSamples++}catch(e){issue='Frame error ('+e.name+'). Restart camera.';paint();retry()}
+ }
+ function onVideo(now,meta){
+  if(token!==epoch)return;
+  totalCallbacks++;videoCallback=v.requestVideoFrameCallback(onVideo);
+  const t=meta.mediaTime;
+  if(!Number.isFinite(t)||t===mediaStamp)return;
+  lastCallback=performance.now();
+  if(fallback){fallback=false;data=[];lastSample=-1;mediaStamp=undefined}
+  sample(t,lastCallback)
+ }
+ if(typeof v.requestVideoFrameCallback==='function')videoCallback=v.requestVideoFrameCallback(onVideo);
+ // Some mobile browsers display video but stop delivering video frame callbacks.
+ function check(){
+  if(token!==epoch)return;
+  raf=requestAnimationFrame(check);
+  const now=performance.now();
+  if(v.paused||v.readyState<2||now-lastCallback<500)return;
+  const count=v.getVideoPlaybackQuality?.().totalVideoFrames;
+  if(count>0&&count===prevCount&&now-lastProgress<500)return;
+  prevCount=count;
+  if(!fallback){fallback=true;data=[];lastSample=-1;mediaStamp=undefined}
+  sample(v.currentTime,now)
+ }
+ raf=requestAnimationFrame(check);
+ watchdog=setInterval(()=>{
+  const side=track.getSettings?.().facingMode||'unspecified';
+  $('status').textContent=[side,track.muted?'muted':v.paused?'paused':track.readyState,v.videoWidth+'×'+v.videoHeight,v.currentTime.toFixed(1)+' s','video callbacks '+totalCallbacks,'analyzed '+totalSamples].join(' · ');
+  if(performance.now()-lastProgress>2500||v.paused||track.muted)retry()},500);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&stream&&preview.paused)preview.play().catch(()=>{$('retry').hidden=false})
+});
+function controls(){
+freezePreview();
+$('mode').textContent=(stream?'Live camera':'Demo')+(paused?' · Paused':'');
+$('camtext').textContent=stream?'Stop camera':'Start camera';
+$('pause').innerHTML='<svg viewBox="0 0 24 24"><path fill="currentColor" d="'+(paused?'M6 4v16l14-8z':'M6 5h3v14H6zM15 5h3v14h-3z')+'"/></svg>'+(paused?'Resume':'Pause')
+}
+function frame(t){
+if(paused||drag||t<=lastSample)return;
+lastSample=t;
+if(stream)ctx.drawImage($('vid'),0,0,W,H);else demo(t);
+track(t);paint();if(performance.now()-lastDraw>225){analyze();lastDraw=performance.now()}
+}
+function runDemo(){
+stopPreview();
+epoch++;stream?.getTracks().forEach(t=>t.stop());stream=null;updateTest();$('vid').srcObject=null;dimensions(960,540);paused=false;drag=null;clock=0;lastSample=-1;demo(0);target(480,340,100,94);
+for(let i=0;i<=240;i++){demo(i/30);track(i/30)}
+clock=240;lastSample=8;controls();paint();analyze()
+}
+setInterval(()=>{if(!stream&&!paused&&!drag)frame(++clock/30)},1000/30)
+$('rear').onclick=()=>openLens('environment');
+$('front').onclick=()=>openLens('user');
+$('camera').onclick=()=>{if(stream){runDemo();return}return openLens(face)};
+async function openLens(side){
+ if(stream){epoch++;stopPreview();stream.getTracks().forEach(t=>t.stop());preview.srcObject=null;stream=null}
+ face=side;plain=true;updateTest();
+ $('status').textContent='Requesting camera…';
+ $('rear').disabled=$('front').disabled=true;
+let v=$('vid');$('camera').disabled=true;$('camtext').textContent='Connecting…';
+try{
+if(!navigator.mediaDevices?.getUserMedia)throw new DOMException('Camera API unavailable','NotSupportedError');
+
+const source=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:face},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}},audio:false});
+startPreview(source)
+}catch(e){runDemo();cameraError(e)}
+finally{$('rear').disabled=$('front').disabled=$('camera').disabled=false;controls()}
+}
+$('pause').onclick=()=>{paused=!paused;if(!paused)data=[];controls();analyze()}
+$('reset').onclick=()=>{data=[];paused=false;controls();analyze()}
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('notice').textContent='Full screen unavailable in this browser.'}}
+$('win').onchange=analyze;
+for(let b of $('axis').children){b.classList.toggle('active',b.textContent===choice);b.onclick=()=>{choice=b.textContent;for(let o of $('axis').children)o.classList.toggle('active',o===b);analyze()}}
+function point(e){let r=over.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return [Math.min(W,Math.max(0,(e.clientX-r.left-r.width/2)/s+W/2)),Math.min(H,Math.max(0,(e.clientY-r.top-r.height/2)/s+H/2))]}
+function selection(){let [a,b,x,y]=drag;return {x:Math.min(x,a),y:Math.min(y,b),w:Math.abs(x-a),h:Math.abs(y-b)}}
+over.onpointerdown=e=>{if(stream&&(plain||!ready))return;over.setPointerCapture(e.pointerId);drag=[...point(e),...point(e)];freezePreview();paint()};
+over.onpointermove=e=>{if(drag){drag.splice(2,2,...point(e));paint()}};
+over.onpointercancel=()=>{drag=null;freezePreview();paint()};
+over.onpointerup=e=>{if(!drag)return;drag.splice(2,2,...point(e));let {x,y,w,h}=selection();drag=null;freezePreview();target(x+w/2,y+h/2,w||60,h||60)}
+$('help').onclick=()=>$('guide').showModal();
+$('save').onclick=()=>{
+let r=result;if(!r)return;let csv='time_s,x_px,y_px,detrended_'+r.dir+'_px,frequency_Hz,amplitude_px\n';
+for(let i=0;i<Math.max(r.samples.length,r.spec.length);i++)csv+=[r.times[i],r.samples[i]?.x,r.samples[i]?.y,r.z[i],r.spec[i]?.[0],r.spec[i]?.[1]].join(',')+'\n';
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='video2vibes-'+(stream?'camera':'demo')+'-'+Date.now()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+window.addEventListener('resize',analyze);background();runDemo()
+</script>
+<dialog id=failed><h2>Camera unavailable</h2><p id=error></p><p><button onclick="this.closest('dialog').close()">Close</button></p></dialog>
+</html>
