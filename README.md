@@ -1,15 +1,10 @@
 # video2vibes
 
-[Dynamics, Structures, and Data Laboratory](https://dsdlab.engr.wisc.edu/) · University of Wisconsin–Madison
+Real-time vibration measurements and frequency analysis using your smartphone or webcam.
 
-Measure vibration frequencies with a phone or laptop camera. Select a point on a moving object and watch its displacement and frequency spectrum update in real time.
+[![Launch video2vibes](https://img.shields.io/badge/Launch_video2vibes-C5050C?style=for-the-badge&logo=googlechrome&logoColor=white)](https://tbreunung.github.io/video2vibes/)
 
-<h2 align="center">
-  <a href="https://tbreunung.github.io/video2vibes/" target="_blank" rel="noopener noreferrer">
-    ▶ Launch video2vibes
-  </a>
-</h2>
-
+Developed at the [Dynamics, Structures, and Data Laboratory](https://dsdlab.engr.wisc.edu/), University of Wisconsin–Madison.
 
 ## First measurement
 
