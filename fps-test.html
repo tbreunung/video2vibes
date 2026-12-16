@@ -30,12 +30,12 @@ footer.row{flex-wrap:wrap}footer button.clear{color:#8ce6dd;padding:6px 0;text-d
 <main><section class=feed><div class=view><video id="vid" autoplay muted playsinline webkit-playsinline disablepictureinpicture></video><canvas id=screen></canvas><canvas id=overlay aria-label="Tap a feature to track it"></canvas><canvas hidden id="loupe" width="300" height="300" aria-hidden="true"></canvas><span class=badge id=mode>Demo</span><span class=badge id=rate></span><div id=notice></div><button id="retry" hidden>Tap to resume camera</button></div>
 <div class="row toolbar"><button class=primary id=camera><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4z"/></svg><span id=camtext>Start camera</span></button><button id=pause></button><button class="square push" id=reset title="Restart measurement" aria-label="Restart measurement"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button><button class=square id=full title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
 <section hidden id="metrics" style="padding:12px;margin:0 12px 10px;font-size:14px;line-height:1.6">
-<b>Live frame rates · 2 s average</b>
+<b>FPS test 05 · 2 s average</b>
 <div id="settings"></div>
 <div style="color:#67eed9" id="counts">Waiting for frames…</div>
-<div id="cost"></div><div style="color:#ffce83" id="last"></div>
+<div id="clockstats"></div><div id="cost"></div><div style="color:#ffce83" id="last"></div>
 <details><summary style="cursor:pointer">Reading these numbers</summary>
-Camera is the browser’s reported setting. Video counts frames sent for display. Processed counts frames handled by the app. Matches count accepted positions. A dash indicates unavailable data. Work includes pixel transfer, tracking and plots. Gap is the largest interval between processed video timestamps. Test in live mode with a fixed phone before and after tapping a target.</details>
+Camera is the browser’s reported setting. Video counts frames sent for display. Processed counts frames handled by the app. Matches count accepted positions. A dash indicates unavailable data. Work includes pixel transfer, tracking and plots. Gap is the largest elapsed time between processed frames. Test in live mode with a fixed phone before and after tapping a target.</details>
 </section><div id="hand" hidden><p id="captureStatus" role="status" style="font-size:14px;color:#70e1d4;margin:0 0 8px"></p><div class="row"><button id="record" class="primary">Handheld · Record 6 s</button><button id="freeze">Freeze &amp; select</button><button id="again" hidden>Reselect both</button></div><p id="instructions" aria-live="polite"></p></div>
 <div id="sizing"><label for="size">Target size</label><input type="range" id="size" min="20" max="200" step="2" value="100"><output id="pixels" for="size">100 px</output></div>
 <div class="row hint"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/><circle cx="12" cy="12" r="3"/></svg>Tap a feature to track it. Hold and slide to aim.</div></section>
@@ -56,7 +56,7 @@ Camera is the browser’s reported setting. Video counts frames sent for display
 <p><b>Handheld</b> records up to six seconds of grayscale frames in memory. Keep a distinct mark on the mass and a fixed corner on its support visible. Tap the mass first and the fixed corner second. The plots and CSV show motion relative to that corner. This reduces camera translation. Rotation, depth differences and motion blur can still affect the result. Back to live discards the clip.</p>
 <p><b>Live tracking</b> works best with a steady phone. Fix the camera in place and use bright, steady lighting. On a phone, tap a distinctive mark or corner. Hold and slide for a magnified view, then lift to track. Adjust Target size before or after tapping. For moving objects, use Freeze &amp; select. Tap a distinct mark on the frozen image, adjust Target size, then tap Start tracking. The tracker searches near the selected position. For large motions use Handheld. Pause also lets you reselect. Keep the entire motion in view and avoid identical marks. With a mouse, click or drag a rectangle. Keep the box clear of the background. A small contrasting sticker works well. Reselect if the target slips.</p>
 <p><b>Auto</b> selects the axis with larger detrended motion. X points right and Y down. Displacement is measured in analysis pixels, with the longest frame dimension capped at 960 px. Pause freezes the data. Resume starts a new window.</p>
-<p>The spectrum uses a linear detrend and Hann window with frame timestamps. The nominal resolution is 1 divided by the captured duration. Allow at least two cycles. Peak amplitudes are fitted sequentially to reduce false detections from uneven timing. Peaks below 8% of the strongest amplitude or near the noise floor are omitted.</p>
+<p>The spectrum uses a linear detrend and Hann window with callback arrival times. The nominal resolution is 1 divided by the captured duration. Allow at least two cycles. Peak amplitudes are fitted sequentially to reduce false detections from uneven timing. Peaks below 8% of the strongest amplitude or near the noise floor are omitted.</p>
 <p>Stay well below half the measured frame rate. Faster motion can appear as a false lower frequency. Dropped frames, camera shake, blur and lighting flicker can distort readings.</p>
 <p>The demo simulates vertical motion at 2.4, 5.1 and 8.2 Hz sampled at 30 fps. Export saves the current displacement samples and spectrum.</p></dialog>
 
@@ -464,9 +464,9 @@ function cameraError(e){
  $('error').textContent=message[e.name]||'Camera error ('+e.name+'). Close other camera apps and retry.';
  if(!$('failed').open)$('failed').showModal();
 }
-let metricsTimer,frames=[],displayFrames=[],lastLoss='',baseline='',began=0;
+let events=[],metricsTimer,frames=[],displayFrames=[],lastLoss='',baseline='',began=0;
 function meterStart(track){
- clearInterval(metricsTimer);frames=[];displayFrames=[];lastLoss='';baseline='';began=performance.now();
+ clearInterval(metricsTimer);events=[];frames=[];displayFrames=[];lastLoss='';baseline='';began=performance.now();
  $('last').textContent='';$('counts').textContent='Waiting for frames…';$('cost').textContent='';$('metrics').hidden=false;
  function update(){
   const now=performance.now(),cfg=track.getSettings?.()||{};
@@ -475,6 +475,8 @@ function meterStart(track){
   const list=frames.filter(f=>f.now>now-2000),shown=displayFrames.filter(f=>f.now>now-2000);
   const duration=Math.min(2,(now-began)/1000);
   if(duration<.5)return;
+  const recent=events.filter(x=>x.at>now-2000);
+  $('clockstats').textContent='Callbacks '+(recent.length/duration).toFixed(1)+' fps · Repeated timestamps '+recent.filter(x=>x.repeat).length+' · Clock jumps '+recent.filter(x=>x.jump).length;
   let gap=0,work=0,peak=0,attempts=0,good=0;
   for(let i=0;i<list.length;i++){
    const f=list[i];work+=f.work;peak=Math.max(peak,f.work);attempts+=+f.attempt;good+=+f.ok;
@@ -508,7 +510,7 @@ function startPreview(source){
  stream=source;choosing=false;findAgain=false;paused=false;drag=null;box=null;ref=null;issue='';data=[];lastSample=-1;
  view.classList.add('live');freezePreview();controls();paint();analyze();
  v.muted=true;v.defaultMuted=true;v.playsInline=true;v.autoplay=true;
- let lastProgress=performance.now(),lastCallback=0,mediaStamp,prevCount, fallback=false;
+ let lastProgress=performance.now(),lastCallback=lastProgress,prevCount,prevTime,previousMeta,previousAt,fromPoll=false;
  function retry(){if(token===epoch&&!document.hidden&&!paused)$('retry').hidden=false}
  function play(){
   if(token!==epoch)return;
@@ -517,7 +519,7 @@ function startPreview(source){
  }
  $('retry').onclick=()=>{
   if(token!==epoch)return;
-  data=[];lastSample=-1;mediaStamp=undefined;prevCount=undefined;
+  data=[];lastSample=-1;prevTime=prevCount=previousMeta=previousAt=undefined;
   if(!v.paused){v.srcObject=null;v.srcObject=source}
   play()
  };
@@ -525,10 +527,10 @@ function startPreview(source){
  v.onpause=retry;v.onerror=retry;
  v.onplaying=()=>{if(token===epoch){lastProgress=performance.now();$('retry').hidden=true}};
  v.srcObject=source;play();meterStart(track);
- function sample(t,now){
-  if(v.readyState<2||!v.videoWidth||!v.videoHeight||!Number.isFinite(t)||t===mediaStamp)return;
-  if(!paused&&mediaStamp!==undefined&&t<mediaStamp){data=[];lastSample=-1}
-  mediaStamp=t;lastProgress=now;$('retry').hidden=true;
+ function sample(now){
+  if(v.readyState<2||!v.videoWidth||!v.videoHeight)return;
+  const t=now/1000;
+  lastProgress=now;$('retry').hidden=true;
   if(paused||drag)return;
   const scale=Math.min(1,960/Math.max(v.videoWidth,v.videoHeight));
   const w=Math.round(v.videoWidth*scale),h=Math.round(v.videoHeight*scale);
@@ -545,24 +547,27 @@ function startPreview(source){
   if(Number.isFinite(meta.presentedFrames)){
    displayFrames.push({now:performance.now(),n:meta.presentedFrames});if(displayFrames.length>500)displayFrames.shift()
   }
-  const t=meta.mediaTime;
-  if(!Number.isFinite(t)||t===mediaStamp)return;
-  lastCallback=performance.now();
-  if(fallback){fallback=false;if(!paused)data=[];lastSample=-1;mediaStamp=undefined}
-  sample(t,lastCallback)
+  // Count media timestamp anomalies, but don't discard a new video callback because of them.
+  const at=performance.now(),stamp=meta.mediaTime;
+  events.push({at,repeat:Number.isFinite(stamp)&&stamp===previousMeta,
+    jump:previousAt!==undefined&&(!Number.isFinite(stamp)||Math.abs(1000*(stamp-previousMeta)-(at-previousAt))>200)});
+  if(events.length>500)events.shift();
+  previousMeta=stamp;previousAt=lastCallback=at;
+  prevTime=v.currentTime;
+  const duplicate=fromPoll&&at-lastProgress<12;
+  fromPoll=false;
+  if(!duplicate)sample(at)
  }
  if(typeof v.requestVideoFrameCallback==='function')videoCallback=v.requestVideoFrameCallback(onVideo);
- // Some mobile browsers display video but stop delivering video frame callbacks.
  function check(){
   if(token!==epoch)return;
   raf=requestAnimationFrame(check);
   const now=performance.now();
   if(v.paused||v.readyState<2||now-lastCallback<500)return;
   const count=v.getVideoPlaybackQuality?.().totalVideoFrames;
-  if(count>0&&count===prevCount&&now-lastProgress<500)return;
-  prevCount=count;
-  if(!fallback){fallback=true;if(!paused)data=[];lastSample=-1;mediaStamp=undefined}
-  sample(v.currentTime,now)
+  if(count>0?count===prevCount:v.currentTime===prevTime)return;
+  prevCount=count;prevTime=v.currentTime;fromPoll=true;
+  sample(now)
  }
  raf=requestAnimationFrame(check);
  watchdog=setInterval(()=>{if(performance.now()-lastProgress>2500||v.paused||track.muted)retry()},500);
