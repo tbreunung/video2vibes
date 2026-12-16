@@ -1,8 +1,14 @@
 # video2vibes
 
+[Dynamics, Structures, and Data Laboratory](https://dsdlab.engr.wisc.edu/) · University of Wisconsin–Madison
+
 Measure vibration frequencies with a phone or laptop camera. Select a point on a moving object and watch its displacement and frequency spectrum update in real time.
 
-[Launch video2vibes](https://tbreunung.github.io/video2vibes/) · [Dynamics, Structures, and Data Laboratory](https://dsdlab.engr.wisc.edu/) · University of Wisconsin–Madison
+<h2 align="center">
+  <a href="https://tbreunung.github.io/video2vibes/" target="_blank" rel="noopener noreferrer">
+    ▶ Launch video2vibes
+  </a>
+</h2>
 
 ## First measurement
 
