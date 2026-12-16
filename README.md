@@ -6,7 +6,7 @@ Measure vibration frequencies with a phone or laptop camera. Select a point on a
 
 ## First measurement
 
-1. Open the site in Safari or Chrome. If you are using Canvas, open the link in your device’s browser.
+1. Open the site in a browser (tested with Chrome and Safari so far).
 2. Set the camera on a stable support. Place a small, contrasting mark on the moving object and illuminate it evenly.
 3. Select **Start camera** and grant camera access. Drag a box around the mark, keeping the stationary background out of the box.
 4. Select **Y** for vertical motion, **X** for horizontal motion, or **Auto** to use the axis with greater displacement variance.
